@@ -1,6 +1,18 @@
-﻿# Changelog
+# Changelog
 
 All notable changes to Muerte's Simple Knowledge are collected here.
+
+## 14.1.11
+
+- Secret rolls suppress the system roll card while knowledge text follows the configured result visibility, including critical-failure misinformation. Player-readable messages contain no degree, total, DC, or GM notes; GM notes are delivered separately as blind GM-only messages.
+- Corrected the 14.1.10 regression that withheld knowledge text from players.
+- Passed 96 automated cases covering all outcomes, both roll entry points, GM/player rollers, all result visibility settings, and private GM notes.
+
+## 14.1.10
+
+- Secret checks suppress the system roll-results card and deliver the MSK outcome as a blind GM-only message from both app and chat buttons, including critical failures.
+- Secret privacy takes precedence over GM-plus-roller result visibility; blind delivery also prevents player authors from seeing their own outcome whisper.
+- Added 16 automated privacy regression cases covering all four outcomes, both entry points, and GM/player rollers.
 
 ## 14.1.9
 

@@ -83,13 +83,14 @@ function extractD20(roll) {
 }
 
 function resolveDefaults({ state, tab, enc, chk }) {
+  const rollMode = chk.checkSettings?.rollMode ?? enc.encounterSettings?.defaultRollMode ?? tab.tabSettings?.defaultRollMode ?? game.settings.get(MSK.ID, 'defaultRollMode') ?? 'blindroll';
   const defaultResp = game.settings.get(MSK.ID, 'defaultResponseVisibility');
   const responseVisibility = chk.checkSettings?.responseVisibility ?? enc.encounterSettings?.defaultResponseVisibility ?? tab.tabSettings?.defaultResponseVisibility ?? defaultResp;
 
   const hideDCWorld = game.settings.get(MSK.ID, 'hideDCFromPlayers');
   const hideDC = chk.checkSettings?.hideDCFromPlayers ?? enc.encounterSettings?.hideDCFromPlayers ?? hideDCWorld;
 
-  return { responseVisibility, hideDC };
+  return { responseVisibility, hideDC, rollMode };
 }
 
 function getRecipients(responseVisibility, rollerUserId) {
@@ -203,7 +204,7 @@ async function getStatistic(actor, chk) {
 }
 
 export async function runKnowledgeCheck({ state, tab, enc, chk, actor, source }) {
-  const { responseVisibility, hideDC } = resolveDefaults({ state, tab, enc, chk });
+  const { responseVisibility, hideDC, rollMode } = resolveDefaults({ state, tab, enc, chk });
   const tabAdjust = Number(tab.tabSettings?.dcAdjust ?? 0);
   const baseDC = Number(chk.dc ?? 0);
   const effectiveDC = baseDC + tabAdjust;
@@ -214,9 +215,10 @@ export async function runKnowledgeCheck({ state, tab, enc, chk, actor, source })
     return;
   }
 
-  // Always keep the PF2e degree-of-success roll card secret.
-  const postPf2eRoll = true;
-  const effectiveRollMode = 'blindroll';
+  // Do not let the system publish a degree/total card for secret checks.
+  // Privacy must be enforced at creation, not by hiding rendered HTML later.
+  const secret = rollMode === 'blindroll' || source === 'chat-card';
+  const effectiveRollMode = secret ? 'blindroll' : rollMode;
 
   let roll;
   try {
@@ -224,9 +226,10 @@ export async function runKnowledgeCheck({ state, tab, enc, chk, actor, source })
       skipDialog: true,
       // Some PF2e versions use rollMode, others use blind
       rollMode: effectiveRollMode,
+      messageMode: effectiveRollMode,
       blind: effectiveRollMode === 'blindroll',
       dc: { value: effectiveDC },
-      createMessage: postPf2eRoll
+      createMessage: !secret
     });
   } catch (err) {
     console.error(`[${MSK.ABBR}] roll error`, err);
@@ -265,11 +268,9 @@ export async function runKnowledgeCheck({ state, tab, enc, chk, actor, source })
   // Enrich result HTML
   const enriched = await foundry.applications.ux.TextEditor.implementation.enrichHTML(resultHtml ?? '', { async: true });
 
-  // Player-facing chat-card buttons should never reveal MSK outcome text directly.
-  // Critical failures can contain false information, so the GM gets the result
-  // card and decides what to narrate.
-  const effectiveResponseVisibility = source === 'chat-card' ? 'gm-only' : responseVisibility;
-  const { whisper } = getRecipients(effectiveResponseVisibility, game.user.id);
+  // Knowledge text follows result visibility independently of roll privacy.
+  // False information must look exactly like ordinary knowledge to the roller.
+  const { whisper } = getRecipients(responseVisibility, game.user.id);
   const gmNote = gmNoteHtml
     ? await foundry.applications.ux.TextEditor.implementation.enrichHTML(gmNoteHtml, { async: true })
     : null;
@@ -280,10 +281,6 @@ export async function runKnowledgeCheck({ state, tab, enc, chk, actor, source })
     checkId: chk.id,
     actorUuid: actor.uuid,
     rollerUserId: game.user.id,
-    degree,
-    total,
-    dc: effectiveDC,
-    dcHidden: hideDC,
     source,
   };
 
@@ -291,13 +288,25 @@ export async function runKnowledgeCheck({ state, tab, enc, chk, actor, source })
   const content = await renderResponseCard({
     header,
     body: enriched,
-    gmNote,
   });
 
   await ChatMessage.create({
     content,
     whisper,
+    blind: responseVisibility === 'gm-only',
     speaker,
     flags: { [MSK.ID]: flags },
   });
+
+  // Never include GM notes or outcome metadata in a player-readable document,
+  // even inside a visually hidden fragment or module flag.
+  if (gmNote) {
+    await ChatMessage.create({
+      content: await renderResponseCard({ header, body: gmNote }),
+      whisper: getRecipients('gm-only', game.user.id).whisper,
+      blind: true,
+      speaker,
+      flags: { [MSK.ID]: { ...flags, degree, total, dc: effectiveDC, dcHidden: hideDC } },
+    });
+  }
 }
