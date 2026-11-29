@@ -42,3 +42,13 @@ The source branch should remain separate from main until new assets are public a
 `python tools/stage_release.py --candidate dist/<version>/<commit> --notes-file <reviewed-notes.md>` runs local preflight and reads remote tag/release state. Add `--execute` only for an approved new candidate to create a new draft and upload/download-verify its ZIP, checksum, inventory and versioned manifest. Existing releases are always rejected, including drafts; a failed attempt remains unpublished for inspection rather than overwriting or deleting assets. Both local and remote tags must already target the exact source commit. The command cannot publish or change main.
 
 Before using credentials, inspect the local candidate and notes. GitHub authentication is through the installed `gh` client, not stored in this repository. Draft download verification requires network access. This adapter has mocked failure-path coverage; no real draft release has been created or tested. Public asset retrieval, native installation and stable promotion are separate pending phases.
+
+## Public verification and stable promotion
+
+After a separately reviewed release publication, run `python tools/promote_release.py --candidate <exact-candidate-directory> --expected-stable-sha <reviewed-main-manifest-blob-sha> --acceptance <acceptance.json>`. Default mode is read-only. It verifies the published release and all four assets anonymously against the retained candidate, checks the remote tag, and requires matching source/version/ZIP acceptance evidence for exact Foundry v14 and PF2e/SF2e builds.
+
+The acceptance JSON must contain product, version, source_commit, sha256, rights_reviewed=true, runtime_accepted=true, foundry, pf2e, sf2e and evidence. These are operator attestations referring to recorded tests, not automatically proven assertions; never copy baseline acceptance to a future version.
+
+Only after inspecting the successful read-only result, add `--execute` to advance main/manifest.json. The API update supplies the reviewed old blob SHA, so a concurrent manifest change fails. No other source file is merged or changed. The stable URL is checked afterward. If cache propagation has not finished, the command reports that main changed but verification remains pending; inspect/recheck before announcements, rather than blindly repeating a write. Branch protection may require a reviewed PR instead; do not bypass it.
+
+This command does not publish a release, create/move tags or claim native installer acceptance. Both staging and promotion adapters currently have mocked tests; live release testing is still required.
