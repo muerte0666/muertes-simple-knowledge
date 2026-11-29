@@ -1,0 +1,32 @@
+# MSK release preparation
+
+This adds new validation/build tooling to the existing repository. Module ID, existing manifest endpoint, runtime code and historical releases remain unchanged.
+
+## Validate locally
+
+Requires Python 3.12+ and Node.js 22+. No Python or npm dependencies to install.
+
+```text
+python -m unittest discover -s tests -p "test_*.py" -v
+python tools/build_release.py --version 14.1.11
+```
+
+Use the actual source version for future builds; 14.1.11 is the current audited baseline, not a new release. Candidate output goes under dist/<version> and never replaces an existing different artifact. Normalize text line endings, fix ZIP timestamps, and include an exact file-hash inventory and SHA-256 sidecar. Repeatable bytes are expected within the same toolchain; byte-for-byte ZIP identity across differing Python/zlib versions is not guaranteed.
+
+The runtime source must be committed and clean. Public manifest and module manifest must agree, README/changelog must identify the version, and URLs must target the existing canonical repository. An optional --tag v<version> validates tag text. Before an actual release, separately verify that the tag resolves to the exact tested source commit; the script does not create or move tags.
+
+## What CI does
+
+The new workflow runs packaging failure tests, JS syntax and 96 mocked privacy cases, then uploads the candidate ZIP/checksum/inventory as a workflow artifact. It has read-only repository permission and does not publish a release, create a tag, advance a stable pointer, edit a post, or deploy anything. The GitHub-hosted Linux image supplies Python/Node; local prerequisites are checked by tool invocation. Workflow execution itself has not yet been tested on GitHub.
+
+## Remaining release gates
+
+- Review licensing/third-party notices; no license grant is invented by this change.
+- Validate the manifest against the actual supported Foundry schema and test fresh install, update, restart and rollback in supported PF2e/SF2e worlds.
+- Review packaging scope, dynamic references and secrets beyond the targeted static scans.
+- Choose a genuinely new release version after reviewing changes; update module/README/changelog consistently.
+- Stage release assets before stable manifest promotion. The main manifest currently doubles as source metadata and the installed stable endpoint: do not merge a future-version manifest before that version's immutable asset exists. Design asset-first promotion separately.
+- Bind source commit, tag target, embedded manifest and ZIP identity. Existing v14.1.11 tag contains a 14.1.9 manifest; this historical mismatch is recorded, not repaired.
+- Generate new Patreon post copy only after verified links and runtime acceptance. Existing posts remain untouched.
+
+No publish workflow is supplied yet because the first pilot's runtime/rights gates and asset-first promotion have not been completed. Do not upload the local 14.1.11 candidate over the historical release asset: its packaging metadata differs even though runtime behavior is unchanged.
