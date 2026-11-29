@@ -94,6 +94,7 @@ def make_zip(payload):
     with zipfile.ZipFile(stream, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for name, data in sorted(payload.items()):
             info = zipfile.ZipInfo(PRODUCT + '/' + name, (2020, 1, 1, 0, 0, 0))
+            info.create_system = 3  # Fixed Unix metadata, independent of the build host.
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o100644 << 16
             archive.writestr(info, data)
@@ -139,7 +140,7 @@ def main():
     if subprocess.check_output(['git', 'status', '--porcelain', '--', *runtime_paths], cwd=ROOT, text=True).strip():
         raise ValueError('Runtime source has uncommitted changes')
     name = PRODUCT + '-' + args.version + '.zip'
-    output = ROOT / 'dist' / args.version
+    output = ROOT / 'dist' / args.version / source_commit
     inventory = dict(product=PRODUCT, version=args.version, source_commit=source_commit, tag_checked=args.tag,
                      sha256=sha(binary), files={n: sha(d) for n, d in payload.items()},
                      publication_authorized=False, runtime_acceptance='pending', rights_review='pending',

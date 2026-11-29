@@ -11,7 +11,7 @@ python -m unittest discover -s tests -p "test_*.py" -v
 python tools/build_release.py --version 14.1.11
 ```
 
-Use the actual source version for future builds; 14.1.11 is the current audited baseline, not a new release. Candidate output goes under dist/<version> and never replaces an existing different artifact. Normalize text line endings, fix ZIP timestamps, and include an exact file-hash inventory and SHA-256 sidecar. Repeatable bytes are expected within the same toolchain; byte-for-byte ZIP identity across differing Python/zlib versions is not guaranteed.
+Use the actual source version for future builds; 14.1.11 is the current audited baseline, not a new release. Candidate output goes under dist/<version>/<source-commit> and never replaces an existing different artifact. Normalize text line endings, fix ZIP timestamps/platform metadata, and include an exact file-hash inventory and SHA-256 sidecar. Repeatable bytes are expected within the same toolchain; byte-for-byte ZIP identity across differing Python/zlib versions is not guaranteed. Candidates from different source commits remain separate; an actual published version must still be immutable.
 
 The runtime source must be committed and clean. Public manifest and module manifest must agree, README/changelog must identify the version, and URLs must target the existing canonical repository. An optional --tag v<version> validates tag text. Before an actual release, separately verify that the tag resolves to the exact tested source commit; the script does not create or move tags.
 

@@ -78,6 +78,7 @@ class PackagingTests(unittest.TestCase):
             self.assertEqual(first, builder.make_zip(payload))
             with zipfile.ZipFile(io.BytesIO(first)) as archive:
                 self.assertIsNone(archive.testzip())
+                self.assertTrue(all(entry.create_system == 3 for entry in archive.infolist()))
                 self.assertEqual(set(archive.namelist()), {builder.PRODUCT + '/' + n for n in payload})
 
     def test_existing_outputs_immutable_and_preflight_all(self):
