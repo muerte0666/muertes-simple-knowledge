@@ -36,3 +36,9 @@ No publish workflow is supplied yet because the first pilot's runtime/rights gat
 Run `python tools/prepare_release.py --candidate dist/<version>/<commit> --output <new-plan.json>` against the exact retained candidate. Add `--require-tag` after creating a new immutable tag. This verifies the artifact and inventory against committed runtime files, checksum and tag target. It writes a local ordered release plan; it never creates releases, publishes assets or promotes the stable manifest. New release metadata must specify minimum Foundry 14. The historical 14.1.11 candidate intentionally fails this new policy and must not replace historical assets.
 
 The source branch should remain separate from main until new assets are public and anonymously verified. Promote only the stable manifest after asset publication; merge remaining source metadata afterward. A full automated publisher and remote collision/idempotency verification remain to be implemented.
+
+## Draft asset staging
+
+`python tools/stage_release.py --candidate dist/<version>/<commit> --notes-file <reviewed-notes.md>` runs local preflight and reads remote tag/release state. Add `--execute` only for an approved new candidate to create a new draft and upload/download-verify its ZIP, checksum, inventory and versioned manifest. Existing releases are always rejected, including drafts; a failed attempt remains unpublished for inspection rather than overwriting or deleting assets. Both local and remote tags must already target the exact source commit. The command cannot publish or change main.
+
+Before using credentials, inspect the local candidate and notes. GitHub authentication is through the installed `gh` client, not stored in this repository. Draft download verification requires network access. This adapter has mocked failure-path coverage; no real draft release has been created or tested. Public asset retrieval, native installation and stable promotion are separate pending phases.
