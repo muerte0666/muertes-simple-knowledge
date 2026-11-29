@@ -17,7 +17,7 @@ The runtime source must be committed and clean. Public manifest and module manif
 
 ## What CI does
 
-The new workflow runs packaging failure tests, JS syntax and 96 mocked privacy cases, then uploads the candidate ZIP/checksum/inventory as a workflow artifact. It has read-only repository permission and does not publish a release, create a tag, advance a stable pointer, edit a post, or deploy anything. The GitHub-hosted Linux image supplies Python/Node; local prerequisites are checked by tool invocation. Workflow execution itself has not yet been tested on GitHub.
+The new workflow runs packaging failure tests, JS syntax and 96 mocked privacy cases, then uploads the candidate ZIP/checksum/inventory as a workflow artifact. It has read-only repository permission and does not publish a release, create a tag, advance a stable pointer, edit a post, or deploy anything. The GitHub-hosted Linux image supplies Python/Node; local prerequisites are checked by tool invocation. The push and PR workflows passed on GitHub for commit 5011417e88ddea9e9fb0198d84346739028d9bf0; later changes require fresh CI.
 
 ## Remaining release gates
 
@@ -30,3 +30,9 @@ The new workflow runs packaging failure tests, JS syntax and 96 mocked privacy c
 - Generate new Patreon post copy only after verified links and runtime acceptance. Existing posts remain untouched.
 
 No publish workflow is supplied yet because the first pilot's runtime/rights gates and asset-first promotion have not been completed. Do not upload the local 14.1.11 candidate over the historical release asset: its packaging metadata differs even though runtime behavior is unchanged.
+
+## Local release preflight
+
+Run `python tools/prepare_release.py --candidate dist/<version>/<commit> --output <new-plan.json>` against the exact retained candidate. Add `--require-tag` after creating a new immutable tag. This verifies the artifact and inventory against committed runtime files, checksum and tag target. It writes a local ordered release plan; it never creates releases, publishes assets or promotes the stable manifest. New release metadata must specify minimum Foundry 14. The historical 14.1.11 candidate intentionally fails this new policy and must not replace historical assets.
+
+The source branch should remain separate from main until new assets are public and anonymously verified. Promote only the stable manifest after asset publication; merge remaining source metadata afterward. A full automated publisher and remote collision/idempotency verification remain to be implemented.
