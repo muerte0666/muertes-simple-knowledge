@@ -16,7 +16,7 @@ A streamlined knowledge encounter framework for Pathfinder 2e and Starfinder 2e 
 - Append-safe import that can add imported tabs alongside existing prep without overwriting current tabs
 
 ## Release Notes
-This package is the 14.1.11 release. Secret rolls suppress the system roll card while knowledge text follows the configured result visibility, including critical-failure misinformation. Player-readable messages contain no degree, total, DC, or GM notes; GM notes are delivered separately as blind GM-only messages.
+This package is the 14.1.12 release. Secret rolls suppress the system roll card while knowledge text follows the configured result visibility, including critical-failure misinformation. Player-readable messages contain no degree, total, DC, or GM notes; GM notes are delivered separately as blind GM-only messages.
 
 ## Testing Focus
 Use the included `GM-PLAYER-REGRESSION-CHECKLIST.md` before publishing or handing a build to testers.

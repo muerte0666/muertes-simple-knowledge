@@ -1,3 +1,8 @@
+## 14.1.12
+
+- Distribution packaging: Foundry v14 only; public GitHub release delivery.
+- Runtime files unchanged from 14.1.11.
+
 # Changelog
 
 All notable changes to Muerte's Simple Knowledge are collected here.

@@ -1,3 +1,11 @@
+# Current distribution status - December 4, 2026
+
+The public stable release is 14.1.12. Source module metadata and changelog now match that published version. Runtime scripts, styles and templates are unchanged. Historical tags and release assets remain intact. This tooling change does not publish or replace a release.
+
+The published canonical 14.1.12 ZIP was built and verified separately during MMDS launch. CI candidates are validation output and must never overwrite it: their build metadata, README and ZIP encoding may differ. The release-staging adapter rejects existing release identities. Use a genuinely new version for future releases, then follow asset-first publication and stable-manifest promotion.
+
+The instructions below describe the tooling and historical pilot checks. Use the source manifest version for current validation (14.1.12), rather than rebuilding the old 14.1.11 baseline.
+
 # MSK release preparation
 
 This adds new validation/build tooling to the existing repository. Module ID, existing manifest endpoint, runtime code and historical releases remain unchanged.
