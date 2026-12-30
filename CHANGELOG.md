@@ -1,3 +1,23 @@
+## 14.2.0
+
+Thanks to Umek for reviewing Simple Knowledge and contributing fixes and test coverage.
+
+- Count natural 1s and 20s again. Use the result of the system, including fortune and effects that change the degree.
+- Keep checks set to **GM (Private)** or **Self** out of public chat.
+- Keep hidden DCs out of the chat message. GMs still see them on the same card. Remove the DC from older cards when a player views them.
+- Hide GM notes from the player who rolled.
+- Roll the right Lore. Do not replace a missing Lore with a skill of the same name or with a Lore just called Lore. Find names with an apostrophe or an accent, and name the Lore once on the result card.
+- Request a Foundry socket, so **Open for All Players** and `!msk push` reach players and open windows update. Restart the world once after updating.
+- Accept requests to open the window only from a GM.
+- Start the module for players who join a new or updated world before the GM.
+- Keep the changes of two GMs who write at the same time.
+- Save text typed right before the page closes. Keep text, cursor, and scroll position when the window refreshes.
+- Show the first visible entry in **View as Player**, and return to the previous place afterwards.
+- Keep both of two imports from the same window. Keep the tab ID when importing into a tab, add missing IDs, and refuse files with broken tabs or entries.
+- Close the import window with its button, and give it its intended width.
+- Ignore a second click while a check in the window is rolling.
+- Stop sending all texts to every player when the GM switches tabs or entries. Skip preparing texts that are not shown.
+
 ## 14.1.12
 
 - Distribution packaging: Foundry v14 only; public GitHub release delivery.

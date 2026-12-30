@@ -2,7 +2,7 @@
   "id": "muertes-simple-knowledge",
   "title": "Muerte's Simple Knowledge",
   "description": "Muerte's Simple Knowledge (MSK): Knowledge encounters with chase-styled UI. GM preps tabs/encounters/checks, posts chat buttons, and players receive only the knowledge text.",
-  "version": "14.1.12",
+  "version": "14.2.0",
   "socket": true,
   "authors": [
     {
@@ -37,5 +37,5 @@
   ],
   "url": "https://github.com/muerte0666/muertes-simple-knowledge",
   "manifest": "https://raw.githubusercontent.com/muerte0666/muertes-simple-knowledge/main/manifest.json",
-  "download": "https://github.com/muerte0666/muertes-simple-knowledge/releases/download/v14.1.12/muertes-simple-knowledge-14.1.12.zip"
+  "download": "https://github.com/muerte0666/muertes-simple-knowledge/releases/download/v14.2.0/muertes-simple-knowledge-14.2.0.zip"
 }
