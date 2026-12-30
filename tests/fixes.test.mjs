@@ -95,6 +95,9 @@ test('changes in quick succession are all kept, also after a failed save', async
 test('an entry is deleted although the window was refreshed during the question', async () => {
   await reset(...big()); const g = await open(); answerDialogs(async () => { await g.reloadAndRerender(); return true; }); await g.click('delete-encounter', '[data-encounter-id="a1"]'); assert.deepEqual(world().tabs[0].encounters.map(e => e.id), ['a2']);
 });
+test('the window stays where it was scrolled to', async () => {
+  await reset(...big()); const g = await open(); g.$('.msk-body').scrollTop = 300; await g.click('toggle-check-eye'); assert.equal(g.$('.msk-body').scrollTop, 300);
+});
 const tools = async app => { await app.click('json-tools'); const root = dialogs.at(-1).element; return { root, async run(action, data) { if (data !== undefined) root.querySelector('textarea[name="json"]').value = typeof data === 'string' ? data : JSON.stringify(data); const e = await root.querySelector(`button[data-action="${action}"]`).fire('click'); await settle(); return e; }, text: () => root.querySelector('textarea[name="json"]').value }; };
 test('an import is saved also while the GM views as a player', async () => {
   await reset(tab('t')); const g = await open(), w = await tools(g); await g.click('toggle-gm-view-as-player'); await w.run('imp-append', tab('x', { name: 'One' })); assert.equal(world().tabs.length, 2);

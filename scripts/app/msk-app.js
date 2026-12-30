@@ -81,6 +81,7 @@ export class MSKApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static PARTS = {
     main: {
       template: `modules/${MSK.ID}/templates/msk-app.hbs`,
+      scrollable: ['.msk-body'],
     },
   };
 
