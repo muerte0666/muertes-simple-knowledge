@@ -200,9 +200,10 @@ export async function openJsonToolsDialog() {
 
   const dlg = new foundry.applications.api.DialogV2({
     window: { title: `${MSK.ABBR}: JSON Tools` },
+    position: { width: 620 },
     content,
     buttons: [{ action: 'close', label: 'Close', default: true }]
-  }, { position: { width: 620 } });
+  });
 
   await dlg.render({ force: true });
 
@@ -264,7 +265,8 @@ export async function openJsonToolsDialog() {
   });
 
   root.addEventListener('click', async (ev) => {
-    const btn = ev.target?.closest?.('button[data-action]');
+    // Foundry's own Close buttons have a data-action too.
+    const btn = ev.target?.closest?.('.msk-json-tools button[data-action]');
     if (!btn) return;
     ev.preventDefault();
 

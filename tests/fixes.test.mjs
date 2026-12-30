@@ -133,6 +133,9 @@ test('imported tabs and entries without an id get one', async () => {
   const strip = ({ id, ...rest }) => rest; await reset(tab('t')); const g = await open(), w = await tools(g); await w.run('imp-all', { tabs: [strip(tab('x', { encounters: [strip(entry('y', { checks: [strip(check('z'))] }))] })), strip(tab('x2'))] });
   const [a, b] = world().tabs; assert.ok(a.id && b.id && a.id !== b.id && a.encounters[0].id && a.encounters[0].checks[0].id);
 });
+test('the import window can be closed with its button and has its width', async () => {
+  await reset(tab('t')); const g = await open(), w = await tools(g); const e = await w.run('close', 'no json'); assert.equal(e.defaultPrevented, false); assert.deepEqual(warnings, []); assert.equal(dialogs[0].options.position?.width, 620);
+});
 test('an import is saved also while the GM views as a player', async () => {
   await reset(tab('t')); const g = await open(), w = await tools(g); await g.click('toggle-gm-view-as-player'); await w.run('imp-append', tab('x', { name: 'One' })); assert.equal(world().tabs.length, 2);
 });
