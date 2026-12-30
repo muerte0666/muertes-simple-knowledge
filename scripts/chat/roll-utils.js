@@ -1,7 +1,7 @@
 import { MSK } from '../utils/constants.js';
-
-
+import { formatCheckTypeLabel } from '../utils/check-display.js';
 import { hexToRgba } from '../utils/color.js';
+
 export function resolveActorForUser(user) {
   if (!user) return null;
 
@@ -32,29 +32,11 @@ export function resolveActorForUser(user) {
   return null;
 }
 
-function titleCase(s) {
-  return String(s ?? '').replace(/\b\w/g, c => c.toUpperCase());
-}
-
 function loreSlugify(name) {
   // The system drops apostrophes and keeps accents: "Dragon's Hoard" is dragons-hoard.
   const sluggify = game[game.system?.id]?.system?.sluggify ?? game.pf2e?.system?.sluggify;
   if (sluggify) return sluggify(String(name ?? ''));
   return String(name ?? '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-}
-
-function getSkillLabel(chk) {
-  const t = chk.skill?.type ?? 'skill';
-  if (t === 'lore') {
-    const name = String(chk.skill.name ?? '').trim();
-    return `${name} Lore`.trim();
-  }
-  const slug = String(chk.skill?.slug ?? '').toLowerCase();
-  if (t === 'save') {
-    const saveMap = { fortitude: 'Fortitude', reflex: 'Reflex', will: 'Will' };
-    return saveMap[slug] ?? titleCase(slug);
-  }
-  return titleCase(slug);
 }
 
 // Foundry 14 renamed the roll modes. The settings keep the old names, which older worlds have stored.
@@ -251,7 +233,7 @@ export async function runKnowledgeCheck({ state, tab, enc, chk, actor, source })
     degree === 'failure' ? enc.results?.failureGmNoteHtml :
     enc.results?.criticalFailureGmNoteHtml;
 
-  const header = `${enc.title} — ${getSkillLabel(chk)}`;
+  const header = `${enc.title} — ${formatCheckTypeLabel(chk)}`;
 
   // Enrich result HTML
   const enriched = await foundry.applications.ux.TextEditor.implementation.enrichHTML(resultHtml ?? '', { async: true });

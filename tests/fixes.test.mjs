@@ -30,6 +30,11 @@ test('a Lore with an apostrophe or an accent is found', async () => {
 test('an unnamed Lore does not stand in for every other', async () => {
   await reset(lore('Ruins')); await roll(actor('Hero', { skills: ['lore'] })); assert.equal(rollCalls.length, 0); assert.match(warnings[0], /statistic/);
 });
+test('the result card names the Lore like the button does', async () => {
+  for (const [name, title] of [['Ruins Lore', 'e — Ruins Lore<'], ['Ruins', 'e — Ruins Lore<'], ['Lore', 'e — Lore<']]) {
+    await reset(lore(name)); await roll(actor('Hero', { skills: ['ruins-lore', 'lore'] })); assert.ok(messages[0].content.includes(title), messages[0].content);
+  }
+});
 test('a DC that is not hidden is on the card for everybody', async () => {
   await reset(tab('t')); settings.set('hideDCFromPlayers', false); const g = await open(); await g.click('send-to-chat');
   assert.match((await as(player, () => show(messages[0]))).textContent, /\(DC 20\)/); assert.equal((await show(messages[0])).textContent.match(/DC/g).length, 1);

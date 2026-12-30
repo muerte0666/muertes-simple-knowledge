@@ -5,6 +5,7 @@ const source = await readFile(new URL('../scripts/chat/roll-utils.js', import.me
 const code = source.replace(/^import .*;\r?\n/gm, '') + '\n';
 globalThis.MSK = { ID: 'msk', NAME: 'MSK' };
 globalThis.hexToRgba = () => '';
+globalThis.formatCheckTypeLabel = () => 'Religion';
 globalThis.Die = class Die {};
 const { runKnowledgeCheck } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
 let count = 0;
