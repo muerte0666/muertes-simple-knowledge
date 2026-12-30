@@ -110,6 +110,13 @@ test('no tab can be added, and lost, while viewing as a player', async () => {
   await reset(tab('t')); const g = await open(); await g.click('toggle-gm-view-as-player'); assert.equal(g.$('[data-action="add-tab"]'), null); assert.ok(g.$('[data-action="toggle-gm-view-as-player"]'));
 });
 const tools = async app => { await app.click('json-tools'); const root = dialogs.at(-1).element; return { root, async run(action, data) { if (data !== undefined) root.querySelector('textarea[name="json"]').value = typeof data === 'string' ? data : JSON.stringify(data); const e = await root.querySelector(`button[data-action="${action}"]`).fire('click'); await settle(); return e; }, text: () => root.querySelector('textarea[name="json"]').value }; };
+test('two imports from the same window are both kept', async () => {
+  await reset(tab('t')); const g = await open(), w = await tools(g); await w.run('imp-append', tab('x', { name: 'One' })); await w.run('imp-append', tab('x', { name: 'Two' }));
+  assert.deepEqual(world().tabs.map(t => t.name), ['t', 'One', 'Two']); assert.equal(new Set(world().tabs.map(t => t.id)).size, 3);
+});
+test('the export shows what is there now', async () => {
+  await reset(tab('t')); const g = await open(), w = await tools(g); await g.reloadAndRerender(); await settle(); await g.type('[data-action="edit-tab-name"]', 'New'); await w.run('exp-tab'); assert.equal(JSON.parse(w.text()).name, 'New'); await w.run('exp-all'); assert.equal(JSON.parse(w.text()).tabs[0].name, 'New');
+});
 test('an import is saved also while the GM views as a player', async () => {
   await reset(tab('t')); const g = await open(), w = await tools(g); await g.click('toggle-gm-view-as-player'); await w.run('imp-append', tab('x', { name: 'One' })); assert.equal(world().tabs.length, 2);
 });

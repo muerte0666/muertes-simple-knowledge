@@ -1,7 +1,6 @@
 import { MSK } from '../utils/constants.js';
 import { hexToRgba } from '../utils/color.js';
-import { ensureMigratedState, setWorldState } from '../utils/storage.js';
-import { emitStateUpdated } from '../utils/sockets.js';
+import { ensureMigratedState } from '../utils/storage.js';
 import { buildEncounterChatButtons } from '../utils/check-display.js';
 
 const getTextEditorImpl = () => foundry?.applications?.ux?.TextEditor?.implementation ?? Object.getOwnPropertyDescriptor(globalThis, 'TextEditor')?.value;
@@ -111,11 +110,11 @@ export async function sendEncounterToChat(html) {
 export async function openJsonToolsDialog() {
   if (!this._requireGM('json-tools')) return;
 
-  const state = this.mskState;
   const tab = this._getSelectedTab();
   const tabName = tab?.name ?? 'Tab';
-  const exportTab = () => JSON.stringify(tab ?? {}, null, 2);
-  const exportAll = () => JSON.stringify(state ?? {}, null, 2);
+  // This window stays open while the data changes, so always take the current data.
+  const exportTab = () => JSON.stringify(this.mskState?.tabs?.find(t => t.id === tab?.id) ?? tab ?? {}, null, 2);
+  const exportAll = () => JSON.stringify(this.mskState ?? {}, null, 2);
   const makeImportId = (prefix = 'id') => `${prefix}_${crypto.randomUUID().split('-')[0]}`;
   const normalizeImportedTabs = (parsed) => {
     const tabs = Array.isArray(parsed?.tabs) ? parsed.tabs : [parsed];
@@ -329,7 +328,7 @@ export async function openJsonToolsDialog() {
       });
       if (!ok) return;
 
-      const next = foundry.utils.deepClone(state);
+      const next = foundry.utils.deepClone(this.mskState);
       const incomingTab = Array.isArray(parsed?.tabs)
         ? (parsed.tabs.find(t => t?.id === tab.id) ?? null)
         : parsed;
@@ -350,9 +349,8 @@ export async function openJsonToolsDialog() {
 
       next.tabs[idx] = foundry.utils.mergeObject(next.tabs[idx], incomingTabNormalized, { inplace: false, overwrite: true, insertKeys: true, insertValues: true });
 
-      await setWorldState(next);
-      emitStateUpdated();
       this.mskState = next;
+      await this._save();
       ui.notifications.info(`${MSK.ABBR}: Imported tab.`);
       this.render({ force: true });
       return;
@@ -374,7 +372,7 @@ export async function openJsonToolsDialog() {
       });
       if (!ok) return;
 
-      const next = ensureMigratedState(foundry.utils.deepClone(state));
+      const next = ensureMigratedState(this.mskState);
       next.tabs ??= [];
       const appendedTabs = cloneTabsForAppend(incomingTabs, next);
       next.tabs.push(...appendedTabs);
@@ -386,9 +384,9 @@ export async function openJsonToolsDialog() {
       }
       if (next.__didMigrate) delete next.__didMigrate;
 
-      await setWorldState(next);
-      emitStateUpdated();
       this.mskState = next;
+      await this._save();
+      this._saveUiState();
       this.selected.tabId = appendedTabs[0]?.id ?? this.selected.tabId;
       this.selected.encounterId = appendedTabs[0]?.encounters?.[0]?.id ?? null;
       ui.notifications.info(`${MSK.ABBR}: Added ${appendedTabs.length} imported tab${appendedTabs.length === 1 ? '' : 's'}.`);
@@ -412,9 +410,8 @@ export async function openJsonToolsDialog() {
       if (!ok) return;
       const migratedAll = ensureMigratedState(parsed);
       if (migratedAll.__didMigrate) delete migratedAll.__didMigrate;
-      await setWorldState(migratedAll);
-      emitStateUpdated();
       this.mskState = migratedAll;
+      await this._save();
       ui.notifications.info(`${MSK.ABBR}: Imported all tabs.`);
       this.render({ force: true });
     }
