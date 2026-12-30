@@ -13,6 +13,11 @@ test('a natural 20 and a natural 1 move the result by one step', async () => {
 test('an effect of pf2e that improves the result counts', async () => {
   await reset(tab('t')); await roll(actor('Hero', { mod: 5, adjust: 1 })); assert.match(messages[0].content, /TRUE/);
 });
+test('a check is rolled as private as the setting says', async () => {
+  for (const [setting, mode] of [['publicroll', 'public'], ['gmroll', 'gm'], ['blindroll', 'blind'], ['selfroll', 'self']]) {
+    await reset(tab('t')); settings.set('defaultRollMode', setting); await as(player, () => roll(actor('Hero'))); assert.equal(rollCalls[0].mode, mode);
+  }
+});
 const lore = name => tab('t', { encounters: [entry('e', { checks: [check('c', { skill: { type: 'lore', name } })] })] });
 test('a DC that is not hidden is on the card for everybody', async () => {
   await reset(tab('t')); settings.set('hideDCFromPlayers', false); const g = await open(); await g.click('send-to-chat');

@@ -54,6 +54,9 @@ function getSkillLabel(chk) {
   return titleCase(slug);
 }
 
+// Foundry 14 renamed the roll modes. The settings keep the old names, which older worlds have stored.
+const MESSAGE_MODES = { publicroll: 'public', gmroll: 'gm', blindroll: 'blind', selfroll: 'self' };
+
 function degreeFromDelta(delta) {
   if (delta >= 10) return 'criticalSuccess';
   if (delta >= 0) return 'success';
@@ -221,10 +224,7 @@ export async function runKnowledgeCheck({ state, tab, enc, chk, actor, source })
   try {
     roll = await stat.roll({
       skipDialog: true,
-      // Some PF2e versions use rollMode, others use blind
-      rollMode: effectiveRollMode,
-      messageMode: effectiveRollMode,
-      blind: effectiveRollMode === 'blindroll',
+      messageMode: MESSAGE_MODES[effectiveRollMode] ?? 'blind',
       dc: { value: effectiveDC },
       createMessage: !secret
     });

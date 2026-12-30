@@ -28,9 +28,7 @@ for (const isGM of [false, true]) {
       globalThis.ui = { notifications: { warn: assert.fail, error: assert.fail } };
       const actor = { uuid: 'Actor.test', skills: { religion: { roll: async options => {
         assert.equal(options.createMessage, false, 'secret checks must not publish a native roll card');
-        assert.equal(options.rollMode, 'blindroll');
-        assert.equal(options.messageMode, 'blindroll');
-        assert.equal(options.blind, true);
+        assert.equal(options.messageMode, 'blind');
         return { total, terms: [] };
       } } } };
       const note = withNotes ? 'PRIVATE GM NOTE' : '';
