@@ -136,6 +136,11 @@ test('imported tabs and entries without an id get one', async () => {
 test('the import window can be closed with its button and has its width', async () => {
   await reset(tab('t')); const g = await open(), w = await tools(g); const e = await w.run('close', 'no json'); assert.equal(e.defaultPrevented, false); assert.deepEqual(warnings, []); assert.equal(dialogs[0].options.position?.width, 620);
 });
+test('only a GM can open the window for others', async () => {
+  await reset(tab('t')); await ready(player); let opened = 0; game.msk.app = { openForCurrentUser: async () => { opened++; } };
+  const ask = (reason, fromUserId) => ({ event: 'MSK:OPEN_APP', data: { target: 'all', reason, fromUserId } });
+  await as(player, async () => { await receive(ask('gm-push', 'gm'), player); await receive(ask('anything', 'player'), player); assert.equal(opened, 0); await receive(ask('gm-push', 'gm'), gm); assert.ok(opened > 0); });
+});
 test('an import is saved also while the GM views as a player', async () => {
   await reset(tab('t')); const g = await open(), w = await tools(g); await g.click('toggle-gm-view-as-player'); await w.run('imp-append', tab('x', { name: 'One' })); assert.equal(world().tabs.length, 2);
 });

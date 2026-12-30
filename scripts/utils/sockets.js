@@ -1,12 +1,12 @@
 import { MSK } from './constants.js';
 
 export function registerSocketHandlers() {
-  game.socket.on(`module.${MSK.ID}`, async (payload) => {
+  game.socket.on(`module.${MSK.ID}`, async (payload, senderId) => {
     try {
       if (!payload || typeof payload !== 'object') return;
       const { event } = payload;
       if (event === MSK.SOCKET_EVENT_OPEN_APP) {
-        await handleOpenApp(payload.data);
+        await handleOpenApp(payload.data, senderId);
       } else if (event === MSK.SOCKET_EVENT_STATE_UPDATED) {
         await handleStateUpdated(payload.data);
       }
@@ -16,14 +16,12 @@ export function registerSocketHandlers() {
   });
 }
 
-async function handleOpenApp(data) {
+async function handleOpenApp(data, senderId) {
   const isGM = game.user.isGM;
   if (isGM && data?.reason === 'gm-push') return; // ignore GM pushes on GM client
 
-  if (data?.reason === 'gm-push' || data?.reason === 'chat-command') {
-    const fromUser = game.users.get(data?.fromUserId);
-    if (!fromUser?.isGM) return;
-  }
+  // Foundry names the real sender. The id inside the message could be anybody's.
+  if (!game.users.get(senderId ?? data?.fromUserId)?.isGM) return;
 
   // Targeting
   if (data?.target === 'users' && Array.isArray(data.userIds)) {
