@@ -35,9 +35,18 @@ test('the result card names the Lore like the button does', async () => {
     await reset(lore(name)); await roll(actor('Hero', { skills: ['ruins-lore', 'lore'] })); assert.ok(messages[0].content.includes(title), messages[0].content);
   }
 });
+test('a hidden DC is not in the message, only the GMs see it on the card', async () => {
+  await reset(tab('t')); const g = await open(); await g.click('send-to-chat'); assert.doesNotMatch(messages[0].content, /DC/);
+  assert.match((await show(messages[0])).textContent, /\(DC 20\)/); assert.doesNotMatch((await as(player, () => show(messages[0]))).textContent, /DC/);
+  world().tabs[0].tabSettings.dcAdjust = 2; assert.match((await show(messages[0])).textContent, /\(DC 22\)/);
+});
 test('a DC that is not hidden is on the card for everybody', async () => {
   await reset(tab('t')); settings.set('hideDCFromPlayers', false); const g = await open(); await g.click('send-to-chat');
   assert.match((await as(player, () => show(messages[0]))).textContent, /\(DC 20\)/); assert.equal((await show(messages[0])).textContent.match(/DC/g).length, 1);
+});
+test('old cards lose the hidden DC when a player sees them', async () => {
+  await reset(tab('t')); const old = { content: '<div class="msk-chat-card"><button class="msk-roll-btn"><span class="msk-btn-line"><span class="msk-btn-dc gm-only">(DC 20)</span></span></button></div>', flags: {} };
+  assert.doesNotMatch((await as(player, () => show(old))).textContent, /DC/); assert.equal((await show(old)).textContent.match(/DC/g).length, 1);
 });
 const big = () => [tab('a', { encounters: [entry('a1', { descriptionHtml: 'x'.repeat(50000) }), entry('a2')] }), tab('b', { sort: 200, encounters: [entry('b1')] })];
 test('the place stored by older versions is still used', async () => {

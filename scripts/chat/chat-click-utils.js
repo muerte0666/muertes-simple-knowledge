@@ -6,7 +6,7 @@ function warnUnavailable() {
   ui.notifications.warn(`${MSK.ABBR}: This check isn’t available.`);
 }
 
-function resolveCheckFromState(state, { tabId, encounterId, checkId }) {
+export function resolveCheckFromState(state, { tabId, encounterId, checkId }) {
   const tab = state.tabs?.find(t => t.id === tabId);
   const enc = tab?.encounters?.find(e => e.id === encounterId);
   const chk = enc?.checks?.find(c => c.id === checkId);

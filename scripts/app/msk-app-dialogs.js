@@ -75,10 +75,7 @@ export async function sendEncounterToChat(html) {
       const hideDC = check?.checkSettings?.hideDCFromPlayers ?? enc.encounterSettings?.hideDCFromPlayers ?? hideDCWorld;
       return !hideDC;
     },
-  }).map((button, index) => ({
-    ...button,
-    gmOnlyDC: !button.showDC && Boolean(checks[index]),
-  }));
+  });
 
   const _renderTemplate = foundry?.applications?.handlebars?.renderTemplate ?? globalThis.renderTemplate;
   const content = await _renderTemplate(`modules/${MSK.ID}/templates/chat/encounter-card.hbs`, {
