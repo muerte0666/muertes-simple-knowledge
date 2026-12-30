@@ -69,17 +69,14 @@ function stepDegree(deg, steps) {
   return ladder[idx];
 }
 
-function extractD20(roll) {
-  try {
-    // Find first d20 term
-    const die = roll.terms.find(t => t instanceof Die && t.faces === 20);
-    if (!die) return null;
-    const first = die.results?.find(result => result.active !== false && !result.discarded)?.result;
-    if (typeof first !== 'number') return null;
-    return first;
-  } catch {
-    return null;
-  }
+// The system's own result counts natural 1s and 20s, fortune and effects that change the degree.
+// Foundry 14 has no global Die class to look the d20 up with.
+function degreeOfRoll(roll, dc) {
+  const degree = ['criticalFailure', 'failure', 'success', 'criticalSuccess'][roll.degreeOfSuccess];
+  if (degree) return degree;
+  const natural = roll.dice?.find(die => die.faces === 20)?.total;
+  const steps = natural === 20 ? 1 : natural === 1 ? -1 : 0;
+  return stepDegree(degreeFromDelta(Number(roll.total ?? 0) - dc), steps);
 }
 
 function resolveDefaults({ state, tab, enc, chk }) {
@@ -243,12 +240,7 @@ export async function runKnowledgeCheck({ state, tab, enc, chk, actor, source })
   }
 
   const total = Number(roll.total ?? 0);
-  const delta = total - effectiveDC;
-  let degree = degreeFromDelta(delta);
-
-  const die = extractD20(roll);
-  if (die === 20) degree = stepDegree(degree, +1);
-  else if (die === 1) degree = stepDegree(degree, -1);
+  const degree = degreeOfRoll(roll, effectiveDC);
 
   const resultHtml =
     degree === 'criticalSuccess' ? enc.results?.criticalSuccessHtml :

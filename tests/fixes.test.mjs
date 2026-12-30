@@ -5,6 +5,14 @@ import { ID, actor, answerDialogs, as, call, check, dialogs, emitted, enriched, 
 
 await ready();
 
+test('a natural 20 and a natural 1 move the result by one step', async () => {
+  for (const [mod, die, text] of [[0, 20, 'CRIT'], [-5, 20, 'TRUE'], [19, 1, 'NOTHING'], [30, 1, 'TRUE']]) {
+    await reset(tab('t')); nextDice(die); await roll(actor('Hero', { mod })); assert.match(messages[0].content, new RegExp(text));
+  }
+});
+test('an effect of pf2e that improves the result counts', async () => {
+  await reset(tab('t')); await roll(actor('Hero', { mod: 5, adjust: 1 })); assert.match(messages[0].content, /TRUE/);
+});
 const lore = name => tab('t', { encounters: [entry('e', { checks: [check('c', { skill: { type: 'lore', name } })] })] });
 test('a DC that is not hidden is on the card for everybody', async () => {
   await reset(tab('t')); settings.set('hideDCFromPlayers', false); const g = await open(); await g.click('send-to-chat');
