@@ -35,19 +35,10 @@ export async function buildAppData() {
     ? (selectedEncounter.encounterSettings?.showDescriptionToPlayers ?? showDescDefault)
     : false);
 
-  const description = selectedEncounter
+  // The GM edits the text itself and does not see the prepared one.
+  const description = selectedEncounter && showDesc && !isGM
     ? await getTextEditorImpl().enrichHTML(selectedEncounter.descriptionHtml ?? '', { async: true })
     : '';
-
-  let encResults = null;
-  if (!isGM && selectedEncounter?.results) {
-    encResults = {
-      criticalSuccessHtml: await getTextEditorImpl().enrichHTML(selectedEncounter.results.criticalSuccessHtml ?? '', { async: true }),
-      successHtml: await getTextEditorImpl().enrichHTML(selectedEncounter.results.successHtml ?? '', { async: true }),
-      failureHtml: await getTextEditorImpl().enrichHTML(selectedEncounter.results.failureHtml ?? '', { async: true }),
-      criticalFailureHtml: await getTextEditorImpl().enrichHTML(selectedEncounter.results.criticalFailureHtml ?? '', { async: true }),
-    };
-  }
 
   return {
     moduleVersion: game.modules.get(MSK.ID)?.version ?? '0.0.0',
@@ -63,7 +54,6 @@ export async function buildAppData() {
     checks: checksForTemplate,
     skillOptions: getSkillOptions(),
     saveOptions: SAVE_OPTIONS,
-    encResults,
     tabDcAdjust,
     tabsCollapsed,
     emptyTabs: tabs.length === 0,

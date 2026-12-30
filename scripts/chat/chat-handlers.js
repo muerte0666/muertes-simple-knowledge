@@ -65,6 +65,7 @@ export function registerChatHandlers() {
     }
 
     // Fallback click binding directly on the message node
+    if (!el.querySelector('.msk-roll-btn')) return;
     if (el.dataset.mskBound === '1') return;
     el.dataset.mskBound = '1';
 

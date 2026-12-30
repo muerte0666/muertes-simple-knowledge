@@ -141,6 +141,12 @@ test('only a GM can open the window for others', async () => {
   const ask = (reason, fromUserId) => ({ event: 'MSK:OPEN_APP', data: { target: 'all', reason, fromUserId } });
   await as(player, async () => { await receive(ask('gm-push', 'gm'), player); await receive(ask('anything', 'player'), player); assert.equal(opened, 0); await receive(ask('gm-push', 'gm'), gm); assert.ok(opened > 0); });
 });
+test('showing the window to a player prepares only what is shown', async () => {
+  await reset(tab('t')); await as(player, open); assert.deepEqual(enriched, ['about e1']); enriched.length = 0; await open(); assert.deepEqual(enriched, []);
+});
+test('other chat messages get no listeners', async () => {
+  await reset(); const li = await show({ content: '<p>hello</p>', flags: {} }); assert.equal(li.listeners.length, 0);
+});
 test('an import is saved also while the GM views as a player', async () => {
   await reset(tab('t')); const g = await open(), w = await tools(g); await g.click('toggle-gm-view-as-player'); await w.run('imp-append', tab('x', { name: 'One' })); assert.equal(world().tabs.length, 2);
 });
