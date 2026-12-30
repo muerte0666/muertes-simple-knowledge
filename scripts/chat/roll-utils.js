@@ -37,6 +37,9 @@ function titleCase(s) {
 }
 
 function loreSlugify(name) {
+  // The system drops apostrophes and keeps accents: "Dragon's Hoard" is dragons-hoard.
+  const sluggify = game[game.system?.id]?.system?.sluggify ?? game.pf2e?.system?.sluggify;
+  if (sluggify) return sluggify(String(name ?? ''));
   return String(name ?? '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
@@ -163,15 +166,9 @@ async function getStatistic(actor, chk) {
     const loreName = chk.skill.name ?? '';
     const loreSlug = loreSlugify(loreName);
 
-    // PF2e commonly uses actor.skills with lore entries keyed by slug like "ruins" or "ruins-lore" depending on selector
-    // Try a few common patterns.
-    const candidates = [
-      loreSlug,
-      `${loreSlug}-lore`,
-      `${loreSlug}lore`,
-      `${loreSlug}-skill`,
-      'lore'
-    ];
+    // The system always puts "lore" into the slug. The bare name can be a skill, as with Society Lore,
+    // and a Lore that is only called "Lore" must not stand in for all others.
+    const candidates = /\blore\b/.test(loreSlug) ? [loreSlug] : [`${loreSlug}-lore`];
 
     for (const key of candidates) {
       const stat = actor.skills?.[key];
@@ -179,8 +176,7 @@ async function getStatistic(actor, chk) {
     }
 
     if (typeof actor.getStatistic === 'function') {
-      // Many PF2e selectors use "<lore>-lore"
-      for (const sel of [`${loreSlug}-lore`, loreSlug]) {
+      for (const sel of candidates) {
         const st = actor.getStatistic(sel);
         if (st?.check?.roll) return { roll: (opts) => st.check.roll(opts) };
         if (st?.roll) return st;

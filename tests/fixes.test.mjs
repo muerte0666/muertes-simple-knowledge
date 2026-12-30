@@ -19,6 +19,17 @@ test('a check is rolled as private as the setting says', async () => {
   }
 });
 const lore = name => tab('t', { encounters: [entry('e', { checks: [check('c', { skill: { type: 'lore', name } })] })] });
+test('a Lore is not mixed up with the skill of the same name', async () => {
+  await reset(lore('Society')); await roll(actor('Hero', { skills: ['society-lore'] })); assert.equal(rollCalls[0].slug, 'society-lore');
+  await reset(lore('Society')); await roll(actor('Hero')); assert.equal(rollCalls.length, 0);
+});
+test('a Lore with an apostrophe or an accent is found', async () => {
+  await reset(lore("Dragon's Hoard")); await roll(actor('Hero', { skills: ['dragons-hoard-lore'] })); assert.equal(rollCalls.length, 1);
+  await reset(lore('Café Lore')); await roll(actor('Hero', { skills: ['café-lore'] })); assert.equal(rollCalls.length, 1);
+});
+test('an unnamed Lore does not stand in for every other', async () => {
+  await reset(lore('Ruins')); await roll(actor('Hero', { skills: ['lore'] })); assert.equal(rollCalls.length, 0); assert.match(warnings[0], /statistic/);
+});
 test('a DC that is not hidden is on the card for everybody', async () => {
   await reset(tab('t')); settings.set('hideDCFromPlayers', false); const g = await open(); await g.click('send-to-chat');
   assert.match((await as(player, () => show(messages[0]))).textContent, /\(DC 20\)/); assert.equal((await show(messages[0])).textContent.match(/DC/g).length, 1);
