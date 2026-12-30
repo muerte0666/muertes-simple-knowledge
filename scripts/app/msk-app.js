@@ -20,6 +20,11 @@ import { activateMSKAppListeners } from './msk-app-listeners.js';
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
+// Foundry's socket closes itself in its own "beforeunload" listener, and the browser calls these in the order they
+// were added. So this one is added while the module loads, before Foundry connects.
+const closing = new Set();
+window.addEventListener('beforeunload', () => { for (const save of closing) save(); });
+
 export class MSKApp extends HandlebarsApplicationMixin(ApplicationV2) {
   constructor(options = {}) {
     super(options);
@@ -42,7 +47,7 @@ export class MSKApp extends HandlebarsApplicationMixin(ApplicationV2) {
         this._writeChanges().catch(() => {});
       }
     };
-    window.addEventListener('beforeunload', this._beforeUnloadHandler);
+    closing.add(this._beforeUnloadHandler);
   }
 
   _isGMOriginal() {
