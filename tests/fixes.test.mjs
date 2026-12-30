@@ -117,6 +117,10 @@ test('two imports from the same window are both kept', async () => {
 test('the export shows what is there now', async () => {
   await reset(tab('t')); const g = await open(), w = await tools(g); await g.reloadAndRerender(); await settle(); await g.type('[data-action="edit-tab-name"]', 'New'); await w.run('exp-tab'); assert.equal(JSON.parse(w.text()).name, 'New'); await w.run('exp-all'); assert.equal(JSON.parse(w.text()).tabs[0].name, 'New');
 });
+test('importing a copy of another tab does not give two tabs the same id', async () => {
+  await reset(...big()); const g = await open(), w = await tools(g); await w.run('imp-tab', world().tabs[1]); assert.deepEqual(world().tabs.map(t => [t.id, t.name, t.sort]), [['a', 'b', 100], ['b', 'b', 200]]);
+  assert.match(g.$('.msk-right').textContent, /b1|Checks/); assert.equal(g.selected.encounterId, 'b1');
+});
 test('an import is saved also while the GM views as a player', async () => {
   await reset(tab('t')); const g = await open(), w = await tools(g); await g.click('toggle-gm-view-as-player'); await w.run('imp-append', tab('x', { name: 'One' })); assert.equal(world().tabs.length, 2);
 });

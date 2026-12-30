@@ -348,8 +348,12 @@ export async function openJsonToolsDialog() {
       }
 
       next.tabs[idx] = foundry.utils.mergeObject(next.tabs[idx], incomingTabNormalized, { inplace: false, overwrite: true, insertKeys: true, insertValues: true });
+      // It stays the same tab. The id in the file may belong to another one, and posted cards use it.
+      next.tabs[idx].id = tab.id;
+      next.tabs[idx].sort = this.mskState.tabs[idx].sort;
 
       this.mskState = next;
+      this._applySelectionFallbacks();
       await this._save();
       ui.notifications.info(`${MSK.ABBR}: Imported tab.`);
       this.render({ force: true });
