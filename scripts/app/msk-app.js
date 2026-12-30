@@ -27,6 +27,7 @@ export class MSKApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.mskState = null;
     this._savedState = null;
     this._saving = Promise.resolve();
+    this._lastWrite = null;
     this.selected = { tabId: null, encounterId: null };
     this._commitTimeout = null;
 
@@ -280,7 +281,26 @@ export class MSKApp extends HandlebarsApplicationMixin(ApplicationV2) {
       this._savedState = before;
       throw err;
     }
+    this._lastWrite = { before, next, at: Date.now() };
     emitStateUpdated();
+  }
+
+  /** Another GM saved. If their data was on its way before ours arrived, it does not contain our change: put it back. */
+  async restoreLostWrite() {
+    await this._saving; // our own save may still be waiting for its answer
+    const last = this._lastWrite;
+    if (!last || Date.now() - last.at > 2000) return;
+    const stored = ensureMigratedState(game.settings.get(MSK.ID, 'worldState'));
+    delete stored.__didMigrate;
+    const uiState = this.mskState.uiState;
+    const plain = state => ({ ...state, uiState });
+    const restored = mergeChanges(plain(last.before), plain(last.next), plain(stored));
+    if (JSON.stringify(restored) === JSON.stringify(plain(stored))) return;
+    this._lastWrite = null;
+    this.mskState = foundry.utils.deepClone(mergeChanges(plain(last.next), plain(this.mskState), restored));
+    this._savedState = plain(stored);
+    await this._save();
+    if (this.rendered) await this.reloadAndRerender();
   }
 
   _commitDebounced(_reason) {

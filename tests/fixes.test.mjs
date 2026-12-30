@@ -81,6 +81,14 @@ test('two GMs who write at the same time both keep their work', async () => {
   await as(gm2, () => two.reloadAndRerender()); await wait(450); await settle();
   const a = world().tabs[0]; assert.equal(a.name, 'From two'); assert.equal(a.encounters[0].title, 'From one'); assert.equal(a.encounters.length, 3);
 });
+test('a save that crossed the one of another GM is put back', async () => {
+  await reset(...big()); const g = game.msk.app = await open(), old = structuredClone(world());
+  const theirs = change => { const s = structuredClone(old); change(s.tabs[0]); settings.set('worldState', s); return call('updateSetting', { key: `${ID}.worldState` }, {}, {}, gm2.id); };
+  await g.click('add-encounter'); assert.equal(world().tabs[0].encounters.length, 3);
+  await theirs(t => { t.name = 'From two'; }); await settle(); await wait(20);
+  assert.equal(world().tabs[0].name, 'From two'); assert.equal(world().tabs[0].encounters.length, 3); assert.equal(g.mskState.tabs[0].encounters.length, 3);
+  const count = writes.length; await call('updateSetting', { key: `${ID}.worldState` }, {}, {}, gm2.id); await settle(); assert.equal(writes.length, count);
+});
 test('something another GM deleted stays deleted, something new stays', async () => {
   await reset(...big()); const one = await open(), two = await as(gm2, open);
   one.mskState.tabs = one.mskState.tabs.filter(t => t.id !== 'b'); await one._commitImmediate('x'); await as(gm2, () => two.click('add-encounter'));

@@ -38,6 +38,11 @@ Hooks.once('ready', async () => {
   };
 });
 
+Hooks.on('updateSetting', (setting, _changes, _options, userId) => {
+  if (setting.key !== `${MSK.ID}.worldState` || userId === game.user.id || !game.user.isGM) return;
+  game[MSK.NS]?.app?.restoreLostWrite().catch(err => console.error(`[${MSK.ABBR}] could not save`, err));
+});
+
 // Journal directory button injection
 Hooks.on('renderJournalDirectory', (app, html) => {
   injectJournalButtons(html);
