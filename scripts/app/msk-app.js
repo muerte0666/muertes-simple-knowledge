@@ -149,6 +149,7 @@ export class MSKApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (this._commitTimeout !== null) {
       await this._save().catch(err => console.error(`[${MSK.ABBR}] could not save`, err));
     }
+    await this._saving; // a save on its way is not in the data yet
     const state = await getWorldState();
     const uiState = this.mskState?.uiState;
     this.mskState = ensureMigratedState(state);

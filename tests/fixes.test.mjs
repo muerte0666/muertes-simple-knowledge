@@ -110,6 +110,10 @@ test('a refresh by somebody else does not disturb typing', async () => {
   await reset(...big()); const g = await open(); const box = '[data-result-key="failureHtml"]'; g.$(box).focus(); await g.type(box, 'half a sent'); g.$(box).setSelectionRange(4, 4);
   await g.reloadAndRerender(); await settle(); assert.equal(g.$(box).value, 'half a sent'); assert.equal(document.activeElement, g.$(box)); assert.equal(g.$(box).selectionStart, 4);
 });
+test('a refresh while the typed text is being saved shows that text', async () => {
+  await reset(...big()); const g = await open(); const box = '[data-result-key="failureHtml"]'; await g.type(box, 'new text');
+  const saving = g._commitImmediate('x'); await g.reloadAndRerender(); await saving; await settle(); assert.equal(g.$(box).value, 'new text');
+});
 test('viewing as a player never shows an empty window, and leads back', async () => {
   await reset(tab('hidden', { tabSettings: { showToPlayers: false, dcAdjust: 0 } }), tab('shown', { sort: 200, encounters: [entry('e9')] })); const g = await open(); assert.equal(g.selected.tabId, 'hidden');
   await g.click('toggle-gm-view-as-player'); assert.match(g.$('.msk-right').textContent, /e9/); await g.click('toggle-gm-view-as-player'); assert.equal(g.selected.tabId, 'hidden');
