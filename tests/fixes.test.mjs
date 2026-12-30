@@ -53,6 +53,11 @@ test('the player who rolled does not see the GM note, although the message is th
   const seen = await as(player, () => Promise.all(messages.map(show))); assert.match(seen[0].textContent, /TRUE/); assert.doesNotMatch(seen[1].textContent, /cult/); assert.equal(seen[1].style.display, 'none');
   assert.match((await show(messages[1])).textContent, /cult/);
 });
+test('the module starts for a player when the GM has not opened the new version yet', async () => {
+  await reset(); settings.set('worldState', { schemaVersion: 1, tabs: [{ id: 'old', name: 'Old', encounters: [] }] });
+  await ready(player); assert.ok(game.msk.app); assert.equal(writes.length, 0);
+  await ready(gm); assert.equal(world().schemaVersion, 2); assert.equal(writes.length, 1);
+});
 const big = () => [tab('a', { encounters: [entry('a1', { descriptionHtml: 'x'.repeat(50000) }), entry('a2')] }), tab('b', { sort: 200, encounters: [entry('b1')] })];
 test('the place stored by older versions is still used', async () => {
   await reset(...big()); world().uiState = { lastTabId: 'b', lastEncounterIdByTab: { b: 'b1' }, tabsCollapsed: true }; const g = await open(); assert.deepEqual(g.selected, { tabId: 'b', encounterId: 'b1' });

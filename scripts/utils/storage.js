@@ -26,8 +26,10 @@ export async function getWorldState() {
   const migrated = ensureMigratedState(stored ?? defaultState());
   if (migrated.__didMigrate) {
     delete migrated.__didMigrate;
-    // Persist migration so future loads don't repeat work
-    await game.settings.set(MSK.ID, 'worldState', migrated);
+    // Persist migration so future loads don't repeat work. Players may not write it, one GM is enough.
+    if (game.user.isGM && (game.users.activeGM ?? game.user) === game.user) {
+      await game.settings.set(MSK.ID, 'worldState', migrated);
+    }
   }
   return migrated;
 }
