@@ -75,11 +75,25 @@ test('the place stored by older versions is still used', async () => {
 test("a player's folded tab list stays folded when the GM changes something", async () => {
   await reset(...big()); const p = await as(player, open); await as(player, () => p.click('toggle-tabs-collapse')); await as(player, () => p.reloadAndRerender()); await settle(); assert.match(p.$('.msk-sidebar').className, /msk-tabsCollapsed/);
 });
+test('two GMs who write at the same time both keep their work', async () => {
+  await reset(...big()); const one = await open(), two = await as(gm2, open);
+  await as(gm2, () => two.type('[data-action="edit-tab-name"]', 'From two')); await one.type('[data-action="edit-encounter-title"]', 'From one'); await one.click('add-encounter');
+  await as(gm2, () => two.reloadAndRerender()); await wait(450); await settle();
+  const a = world().tabs[0]; assert.equal(a.name, 'From two'); assert.equal(a.encounters[0].title, 'From one'); assert.equal(a.encounters.length, 3);
+});
+test('something another GM deleted stays deleted, something new stays', async () => {
+  await reset(...big()); const one = await open(), two = await as(gm2, open);
+  one.mskState.tabs = one.mskState.tabs.filter(t => t.id !== 'b'); await one._commitImmediate('x'); await as(gm2, () => two.click('add-encounter'));
+  assert.deepEqual(world().tabs.map(t => t.id), ['a']); assert.equal(world().tabs[0].encounters.length, 3);
+});
 test('changes in quick succession are all kept, also after a failed save', async () => {
   await reset(...big()); const g = await open(), enc = () => g.mskState.tabs[0].encounters[0];
   enc().title = 'first'; const a = g._commitImmediate('x'); enc().descriptionHtml = 'second'; const b = g._commitImmediate('x'); await Promise.all([a, b]);
   assert.equal(world().tabs[0].encounters[0].title, 'first'); assert.equal(world().tabs[0].encounters[0].descriptionHtml, 'second');
   failNextSave(); enc().title = 'third'; await g._commitImmediate('x').catch(() => {}); enc().descriptionHtml = 'fourth'; await g._commitImmediate('x'); assert.equal(world().tabs[0].encounters[0].title, 'third');
+});
+test('an entry is deleted although the window was refreshed during the question', async () => {
+  await reset(...big()); const g = await open(); answerDialogs(async () => { await g.reloadAndRerender(); return true; }); await g.click('delete-encounter', '[data-encounter-id="a1"]'); assert.deepEqual(world().tabs[0].encounters.map(e => e.id), ['a2']);
 });
 const tools = async app => { await app.click('json-tools'); const root = dialogs.at(-1).element; return { root, async run(action, data) { if (data !== undefined) root.querySelector('textarea[name="json"]').value = typeof data === 'string' ? data : JSON.stringify(data); const e = await root.querySelector(`button[data-action="${action}"]`).fire('click'); await settle(); return e; }, text: () => root.querySelector('textarea[name="json"]').value }; };
 test('an import is saved also while the GM views as a player', async () => {

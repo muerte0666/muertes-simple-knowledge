@@ -196,7 +196,10 @@ export function activateMSKAppListeners(html) {
     });
     if (!ok) return;
 
-    tab.encounters = (tab.encounters ?? []).filter(e => e.id !== encId);
+    // The data may have been loaded again while the question was open.
+    const current = this.mskState.tabs.find(t => t.id === tab.id);
+    if (!current) return;
+    current.encounters = (current.encounters ?? []).filter(e => e.id !== encId);
     this.selected.encounterId = null;
     this._applySelectionFallbacks();
     await this._commitImmediate('delete-encounter');

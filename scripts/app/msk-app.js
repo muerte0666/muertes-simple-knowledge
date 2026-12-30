@@ -1,5 +1,5 @@
 import { MSK } from '../utils/constants.js';
-import { getWorldState, setWorldState, ensureMigratedState } from '../utils/storage.js';
+import { getWorldState, setWorldState, ensureMigratedState, mergeChanges } from '../utils/storage.js';
 import { emitStateUpdated } from '../utils/sockets.js';
 import { buildAppData } from './msk-app-context.js';
 import {
@@ -25,18 +25,20 @@ export class MSKApp extends HandlebarsApplicationMixin(ApplicationV2) {
     super(options);
     this.HOME_TAB_ID = '__home__';
     this.mskState = null;
+    this._savedState = null;
+    this._saving = Promise.resolve();
     this.selected = { tabId: null, encounterId: null };
     this._commitTimeout = null;
 
     // Flush any pending debounced write before the page unloads so the GM
     // doesn't lose the last few keystrokes if they close the window quickly.
     this._beforeUnloadHandler = () => {
-      if (this._commitTimeout !== null && this._isGMEffective() && this.mskState) {
+      if (this._commitTimeout !== null && this._isGMOriginal() && this.mskState) {
         clearTimeout(this._commitTimeout);
         this._commitTimeout = null;
         // game.settings.set is async; fire-and-forget is the best we can do
         // inside a synchronous beforeunload callback.
-        setWorldState(this.mskState).catch(() => {});
+        this._writeChanges().catch(() => {});
       }
     };
     window.addEventListener('beforeunload', this._beforeUnloadHandler);
@@ -132,6 +134,8 @@ export class MSKApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   async reloadAndRerender() {
+    // Save what was typed in the last moment, or the fresh data would replace it.
+    if (this._commitTimeout !== null) await this._save();
     const focusInfo = this._captureFocus();
     await this.reloadState();
     this._pendingStateUpdate = false;
@@ -147,6 +151,7 @@ export class MSKApp extends HandlebarsApplicationMixin(ApplicationV2) {
     delete this.mskState.__didMigrate;
     // An open window keeps its own place. Older versions stored it together with the texts.
     this.mskState.uiState = uiState ?? { ...this.mskState.uiState, ...game.settings.get(MSK.ID, 'uiState') };
+    this._savedState = foundry.utils.deepClone(this.mskState);
 
     if (!this.selected.tabId) this.selected.tabId = this.mskState.uiState?.lastTabId ?? this.HOME_TAB_ID;
     if (this.selected.tabId && !this.selected.encounterId) {
@@ -243,16 +248,41 @@ export class MSKApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async _commitImmediate(_reason) {
     if (!this._requireGM(_reason ?? 'commit')) return;
-    await setWorldState(this.mskState);
+    await this._save();
+  }
+
+  /** One save after the other, so that each starts from the result of the one before. */
+  _save() {
+    clearTimeout(this._commitTimeout);
+    this._commitTimeout = null;
+    const run = this._saving.then(() => this._writeChanges());
+    this._saving = run.catch(() => {});
+    return run;
+  }
+
+  /** Writes what changed in this window into the data as it is stored now. */
+  async _writeChanges() {
+    const stored = ensureMigratedState(game.settings.get(MSK.ID, 'worldState'));
+    delete stored.__didMigrate;
+    const before = this._savedState ?? stored;
+    const uiState = this.mskState.uiState;
+    const next = mergeChanges({ ...before, uiState }, { ...this.mskState, uiState }, { ...stored, uiState });
+    this.mskState = foundry.utils.deepClone(next);
+    this._savedState = next;
+    try {
+      await setWorldState(next);
+    } catch (err) {
+      this._savedState = before;
+      throw err;
+    }
     emitStateUpdated();
   }
 
   _commitDebounced(_reason) {
     if (!this._requireGM(_reason ?? 'commit')) return;
     clearTimeout(this._commitTimeout);
-    this._commitTimeout = setTimeout(async () => {
-      await setWorldState(this.mskState);
-      emitStateUpdated();
+    this._commitTimeout = setTimeout(() => {
+      this._save().catch(err => console.error(`[${MSK.ABBR}] could not save`, err));
     }, 350);
   }
 }

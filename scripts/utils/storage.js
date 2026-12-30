@@ -124,6 +124,38 @@ export function ensureMigratedState(state) {
   return s;
 }
 
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const isRecord = v => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+const isList = v => Array.isArray(v) && v.every(e => isRecord(e) && e.id) && new Set(v.map(e => e.id)).size === v.length;
+
+/**
+ * Puts one window's changes into the data as it is stored now, so GMs who write at the same time keep both.
+ * base is what the window started from. Tabs, entries and checks are matched by id. What somebody deleted stays deleted.
+ */
+export function mergeChanges(base, mine, stored) {
+  if (same(mine, base) || same(mine, stored)) return stored;
+  if (same(stored, base)) return mine;
+
+  if ([base, mine, stored].every(isList)) {
+    const [b, m, s] = [base, mine, stored].map(list => new Map(list.map(e => [e.id, e])));
+    return [
+      ...stored.filter(e => m.has(e.id) || !b.has(e.id)).map(e => (m.has(e.id) ? mergeChanges(b.get(e.id) ?? {}, m.get(e.id), e) : e)),
+      ...mine.filter(e => !s.has(e.id) && !b.has(e.id)),
+    ];
+  }
+
+  if ([base, mine, stored].every(isRecord)) {
+    const merged = {};
+    for (const key of new Set([...Object.keys(stored), ...Object.keys(mine)])) {
+      const value = mergeChanges(base[key], mine[key], stored[key]);
+      if (value !== undefined) merged[key] = value;
+    }
+    return merged;
+  }
+
+  return mine;
+}
+
 export function makeId(prefix = 'id') {
   // short random id
   const rand = crypto.randomUUID().split('-')[0];
