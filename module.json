@@ -3,6 +3,7 @@
   "title": "Muerte's Simple Knowledge",
   "description": "Muerte's Simple Knowledge (MSK): Knowledge encounters with chase-styled UI. GM preps tabs/encounters/checks, posts chat buttons, and players receive only the knowledge text.",
   "version": "14.1.12",
+  "socket": true,
   "authors": [
     {
       "name": "Muerte"

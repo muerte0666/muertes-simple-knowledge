@@ -150,3 +150,8 @@ test('other chat messages get no listeners', async () => {
 test('an import is saved also while the GM views as a player', async () => {
   await reset(tab('t')); const g = await open(), w = await tools(g); await g.click('toggle-gm-view-as-player'); await w.run('imp-append', tab('x', { name: 'One' })); assert.equal(world().tabs.length, 2);
 });
+
+test('the manifest asks Foundry for a socket, or the server drops every message of the module', async () => {
+  const { readFile } = await import('node:fs/promises');
+  for (const file of ['module.json', 'manifest.json']) assert.equal(JSON.parse(await readFile(new URL(`../${file}`, import.meta.url), 'utf8')).socket, true, file);
+});
