@@ -135,17 +135,19 @@ export class MSKApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   async reloadAndRerender() {
-    // Save what was typed in the last moment, or the fresh data would replace it.
-    if (this._commitTimeout !== null) await this._save();
     const focusInfo = this._captureFocus();
     await this.reloadState();
     this._pendingStateUpdate = false;
     this._applySelectionFallbacks();
-    this.render();
+    await this.render();
     this._restoreFocus(focusInfo);
   }
 
   async reloadState() {
+    // Save what was typed in the last moment, or the fresh data would replace it.
+    if (this._commitTimeout !== null) {
+      await this._save().catch(err => console.error(`[${MSK.ABBR}] could not save`, err));
+    }
     const state = await getWorldState();
     const uiState = this.mskState?.uiState;
     this.mskState = ensureMigratedState(state);
@@ -203,20 +205,22 @@ export class MSKApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   _captureFocus() {
     const el = document.activeElement;
-    if (!el) return null;
+    if (!el || !this.element?.contains?.(el)) return null;
     const tag = el.tagName?.toLowerCase();
     if (!['input', 'textarea'].includes(tag)) return null;
-    const name = el.getAttribute('name');
+    const selector = ['name', 'data-action', 'data-role', 'data-check-id', 'data-result-key']
+      .filter(attr => el.getAttribute(attr))
+      .map(attr => `[${attr}="${CSS.escape(el.getAttribute(attr))}"]`)
+      .join('');
+    if (!selector) return null;
     const selStart = el.selectionStart;
     const selEnd = el.selectionEnd;
-    return { name, selStart, selEnd };
+    return { selector, selStart, selEnd };
   }
 
   _restoreFocus(info) {
     if (!info) return;
-    const root = this.element?.[0];
-    if (!root) return;
-    const el = root.querySelector(`[name="${CSS.escape(info.name)}"]`);
+    const el = this.element?.querySelector(info.selector);
     if (!el) return;
     el.focus();
     try {

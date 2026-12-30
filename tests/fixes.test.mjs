@@ -98,6 +98,10 @@ test('an entry is deleted although the window was refreshed during the question'
 test('the window stays where it was scrolled to', async () => {
   await reset(...big()); const g = await open(); g.$('.msk-body').scrollTop = 300; await g.click('toggle-check-eye'); assert.equal(g.$('.msk-body').scrollTop, 300);
 });
+test('a refresh by somebody else does not disturb typing', async () => {
+  await reset(...big()); const g = await open(); const box = '[data-result-key="failureHtml"]'; g.$(box).focus(); await g.type(box, 'half a sent'); g.$(box).setSelectionRange(4, 4);
+  await g.reloadAndRerender(); await settle(); assert.equal(g.$(box).value, 'half a sent'); assert.equal(document.activeElement, g.$(box)); assert.equal(g.$(box).selectionStart, 4);
+});
 const tools = async app => { await app.click('json-tools'); const root = dialogs.at(-1).element; return { root, async run(action, data) { if (data !== undefined) root.querySelector('textarea[name="json"]').value = typeof data === 'string' ? data : JSON.stringify(data); const e = await root.querySelector(`button[data-action="${action}"]`).fire('click'); await settle(); return e; }, text: () => root.querySelector('textarea[name="json"]').value }; };
 test('an import is saved also while the GM views as a player', async () => {
   await reset(tab('t')); const g = await open(), w = await tools(g); await g.click('toggle-gm-view-as-player'); await w.run('imp-append', tab('x', { name: 'One' })); assert.equal(world().tabs.length, 2);

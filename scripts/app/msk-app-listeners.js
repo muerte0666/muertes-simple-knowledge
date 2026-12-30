@@ -309,14 +309,14 @@ export function activateMSKAppListeners(html) {
     this.render();
   });
 
-  html.find('[data-action="edit-encounter-result"]').on('change', async (ev) => {
+  html.find('[data-action="edit-encounter-result"]').on('input', (ev) => {
     if (!game.user.isGM) return;
     const key = ev.currentTarget.dataset.resultKey;
     const enc = this._getSelectedEncounter();
     if (!enc || !key) return;
     enc.results = enc.results ?? {};
     enc.results[key] = ev.currentTarget.value ?? '';
-    await this._commitDebounced('edit-encounter-result');
+    this._commitDebounced('edit-encounter-result');
   });
 
   html.find('[data-action="edit-check-field"]').on('input', (ev) => {
