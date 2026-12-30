@@ -48,6 +48,11 @@ test('old cards lose the hidden DC when a player sees them', async () => {
   await reset(tab('t')); const old = { content: '<div class="msk-chat-card"><button class="msk-roll-btn"><span class="msk-btn-line"><span class="msk-btn-dc gm-only">(DC 20)</span></span></button></div>', flags: {} };
   assert.doesNotMatch((await as(player, () => show(old))).textContent, /DC/); assert.equal((await show(old)).textContent.match(/DC/g).length, 1);
 });
+test('the player who rolled does not see the GM note, although the message is theirs', async () => {
+  await reset(tab('t', { encounters: [entry('e', { results: { successHtml: 'TRUE', successGmNoteHtml: 'the cult is near' } })] })); await as(player, () => roll(actor('Hero')));
+  const seen = await as(player, () => Promise.all(messages.map(show))); assert.match(seen[0].textContent, /TRUE/); assert.doesNotMatch(seen[1].textContent, /cult/); assert.equal(seen[1].style.display, 'none');
+  assert.match((await show(messages[1])).textContent, /cult/);
+});
 const big = () => [tab('a', { encounters: [entry('a1', { descriptionHtml: 'x'.repeat(50000) }), entry('a2')] }), tab('b', { sort: 200, encounters: [entry('b1')] })];
 test('the place stored by older versions is still used', async () => {
   await reset(...big()); world().uiState = { lastTabId: 'b', lastEncounterIdByTab: { b: 'b1' }, tabsCollapsed: true }; const g = await open(); assert.deepEqual(g.selected, { tabId: 'b', encounterId: 'b1' });

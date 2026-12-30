@@ -52,9 +52,17 @@ export function registerChatHandlers() {
   const isV14Plus = Number(game.release?.generation ?? 0) >= 14;
   const hookName = isV14Plus ? 'renderChatMessageHTML' : 'renderChatMessage';
 
-  Hooks.on(hookName, (_message, html) => {
+  Hooks.on(hookName, (message, html) => {
     const el = htmlToElement(html);
     if (!el) return;
+
+    // The roller's browser writes the GM-only messages, so the roller is their author.
+    // Foundry can show authors their own whispers, and these hold GM notes and the degree.
+    if (message?.blind && message.flags?.[MSK.ID] && !game.user.isGM) {
+      el.replaceChildren();
+      el.style.display = 'none';
+      return;
+    }
 
     // Fallback click binding directly on the message node
     if (el.dataset.mskBound === '1') return;
