@@ -395,7 +395,13 @@ export function activateMSKAppListeners(html) {
       return;
     }
 
-    await runKnowledgeCheck({ state: this.mskState, tab, enc, chk, actor, source: 'app' });
+    if (this._rolling) return;
+    this._rolling = true;
+    try {
+      await runKnowledgeCheck({ state: this.mskState, tab, enc, chk, actor, source: 'app' });
+    } finally {
+      this._rolling = false;
+    }
   });
 
   const builder = html.find('[data-msk-check-builder]');

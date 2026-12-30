@@ -58,6 +58,11 @@ test('the module starts for a player when the GM has not opened the new version 
   await ready(player); assert.ok(game.msk.app); assert.equal(writes.length, 0);
   await ready(gm); assert.equal(world().schemaVersion, 2); assert.equal(writes.length, 1);
 });
+test('a double click in the window rolls once', async () => {
+  await reset(tab('t')); player.character = actor('Hero'); const p = await as(player, open), button = p.$('[data-action="player-roll"]');
+  await as(player, () => Promise.all([button.fire('click'), button.fire('click')])); assert.equal(rollCalls.length, 1);
+  await as(player, () => button.fire('click')); assert.equal(rollCalls.length, 2);
+});
 const big = () => [tab('a', { encounters: [entry('a1', { descriptionHtml: 'x'.repeat(50000) }), entry('a2')] }), tab('b', { sort: 200, encounters: [entry('b1')] })];
 test('the place stored by older versions is still used', async () => {
   await reset(...big()); world().uiState = { lastTabId: 'b', lastEncounterIdByTab: { b: 'b1' }, tabsCollapsed: true }; const g = await open(); assert.deepEqual(g.selected, { tabId: 'b', encounterId: 'b1' });
