@@ -265,6 +265,10 @@ export function activateMSKAppListeners(html) {
     ev.preventDefault();
     ev.stopPropagation();
     this._gmViewAsPlayer = !this._gmViewAsPlayer;
+    // What the GM looked at may be hidden from players. Show something else, and come back later.
+    if (this._gmViewAsPlayer) this._gmSelection = { ...this.selected };
+    else if (this._gmSelection) this.selected = this._gmSelection;
+    this._applySelectionFallbacks();
     this.render();
   });
 

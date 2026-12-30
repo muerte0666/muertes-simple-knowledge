@@ -102,6 +102,13 @@ test('a refresh by somebody else does not disturb typing', async () => {
   await reset(...big()); const g = await open(); const box = '[data-result-key="failureHtml"]'; g.$(box).focus(); await g.type(box, 'half a sent'); g.$(box).setSelectionRange(4, 4);
   await g.reloadAndRerender(); await settle(); assert.equal(g.$(box).value, 'half a sent'); assert.equal(document.activeElement, g.$(box)); assert.equal(g.$(box).selectionStart, 4);
 });
+test('viewing as a player never shows an empty window, and leads back', async () => {
+  await reset(tab('hidden', { tabSettings: { showToPlayers: false, dcAdjust: 0 } }), tab('shown', { sort: 200, encounters: [entry('e9')] })); const g = await open(); assert.equal(g.selected.tabId, 'hidden');
+  await g.click('toggle-gm-view-as-player'); assert.match(g.$('.msk-right').textContent, /e9/); await g.click('toggle-gm-view-as-player'); assert.equal(g.selected.tabId, 'hidden');
+});
+test('no tab can be added, and lost, while viewing as a player', async () => {
+  await reset(tab('t')); const g = await open(); await g.click('toggle-gm-view-as-player'); assert.equal(g.$('[data-action="add-tab"]'), null); assert.ok(g.$('[data-action="toggle-gm-view-as-player"]'));
+});
 const tools = async app => { await app.click('json-tools'); const root = dialogs.at(-1).element; return { root, async run(action, data) { if (data !== undefined) root.querySelector('textarea[name="json"]').value = typeof data === 'string' ? data : JSON.stringify(data); const e = await root.querySelector(`button[data-action="${action}"]`).fire('click'); await settle(); return e; }, text: () => root.querySelector('textarea[name="json"]').value }; };
 test('an import is saved also while the GM views as a player', async () => {
   await reset(tab('t')); const g = await open(), w = await tools(g); await g.click('toggle-gm-view-as-player'); await w.run('imp-append', tab('x', { name: 'One' })); assert.equal(world().tabs.length, 2);
