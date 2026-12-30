@@ -64,8 +64,16 @@ test('a double click in the window rolls once', async () => {
   await as(player, () => button.fire('click')); assert.equal(rollCalls.length, 2);
 });
 const big = () => [tab('a', { encounters: [entry('a1', { descriptionHtml: 'x'.repeat(50000) }), entry('a2')] }), tab('b', { sort: 200, encounters: [entry('b1')] })];
+test('looking around in the window does not send all the texts to everybody', async () => {
+  await reset(...big()); const g = await open(); await g.click('select-tab', '[data-tab-id="b"]'); await g.click('select-tab', '[data-tab-id="a"]'); await g.click('select-encounter', '[data-encounter-id="a2"]'); await g.click('toggle-tabs-collapse');
+  assert.ok(writes.reduce((n, w) => n + w.bytes, 0) < 2000, JSON.stringify(writes)); assert.equal(emitted.length, 0);
+  const again = await open(); assert.deepEqual(again.selected, { tabId: 'a', encounterId: 'a2' }); assert.match(again.$('.msk-sidebar').className, /msk-tabsCollapsed/);
+});
 test('the place stored by older versions is still used', async () => {
   await reset(...big()); world().uiState = { lastTabId: 'b', lastEncounterIdByTab: { b: 'b1' }, tabsCollapsed: true }; const g = await open(); assert.deepEqual(g.selected, { tabId: 'b', encounterId: 'b1' });
+});
+test("a player's folded tab list stays folded when the GM changes something", async () => {
+  await reset(...big()); const p = await as(player, open); await as(player, () => p.click('toggle-tabs-collapse')); await as(player, () => p.reloadAndRerender()); await settle(); assert.match(p.$('.msk-sidebar').className, /msk-tabsCollapsed/);
 });
 test('changes in quick succession are all kept, also after a failed save', async () => {
   await reset(...big()); const g = await open(), enc = () => g.mskState.tabs[0].encounters[0];

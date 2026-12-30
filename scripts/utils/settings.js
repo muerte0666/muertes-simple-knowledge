@@ -9,6 +9,15 @@ export function registerSettings() {
     default: null,
   });
 
+  // Where the GM last looked. Apart from the texts, so that looking around does not send all of them.
+  game.settings.register(MSK.ID, 'uiState', {
+    name: 'MSK Window State',
+    scope: 'world',
+    config: false,
+    type: Object,
+    default: null,
+  });
+
   // Note: Settings are registered directly into Foundry's Module Settings list (no "Configure" submenu).
   const version = game.modules.get(MSK.ID)?.version ?? '';
 

@@ -142,8 +142,11 @@ export class MSKApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async reloadState() {
     const state = await getWorldState();
+    const uiState = this.mskState?.uiState;
     this.mskState = ensureMigratedState(state);
     delete this.mskState.__didMigrate;
+    // An open window keeps its own place. Older versions stored it together with the texts.
+    this.mskState.uiState = uiState ?? { ...this.mskState.uiState, ...game.settings.get(MSK.ID, 'uiState') };
 
     if (!this.selected.tabId) this.selected.tabId = this.mskState.uiState?.lastTabId ?? this.HOME_TAB_ID;
     if (this.selected.tabId && !this.selected.encounterId) {
@@ -219,6 +222,23 @@ export class MSKApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async _openJsonToolsDialog() {
     return await openJsonToolsDialog.call(this);
+  }
+
+  async _saveUiState() {
+    if (!this._isGMEffective()) return;
+    const { lastTabId = null, lastEncounterIdByTab = {}, tabsCollapsed = false } = this.mskState.uiState ?? {};
+    const tabIds = new Set(this.mskState.tabs.map(t => t.id));
+    const next = {
+      lastTabId,
+      lastEncounterIdByTab: Object.fromEntries(Object.entries(lastEncounterIdByTab).filter(([id]) => tabIds.has(id))),
+      tabsCollapsed,
+    };
+    if (JSON.stringify(next) === JSON.stringify(game.settings.get(MSK.ID, 'uiState'))) return;
+    try {
+      await game.settings.set(MSK.ID, 'uiState', next);
+    } catch (err) {
+      console.error(`[${MSK.ABBR}] could not save the window state`, err);
+    }
   }
 
   async _commitImmediate(_reason) {

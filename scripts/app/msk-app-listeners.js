@@ -38,7 +38,7 @@ export function activateMSKAppListeners(html) {
     ev.preventDefault();
     this.mskState.uiState ??= {};
     this.mskState.uiState.tabsCollapsed = !Boolean(this.mskState.uiState.tabsCollapsed);
-    if (game.user.isGM) await this._commitImmediate('toggle-tabs-collapse');
+    this._saveUiState();
     this.render();
   });
 
@@ -47,6 +47,7 @@ export function activateMSKAppListeners(html) {
     this.selected.tabId = this.HOME_TAB_ID;
     this.selected.encounterId = null;
     if (this.mskState?.uiState) this.mskState.uiState.lastTabId = this.HOME_TAB_ID;
+    this._saveUiState();
     this.render();
   });
 
@@ -55,7 +56,7 @@ export function activateMSKAppListeners(html) {
     this.selected.tabId = tabId;
     this.selected.encounterId = null;
     this._applySelectionFallbacks();
-    if (game.user.isGM) await this._commitImmediate('select-tab');
+    this._saveUiState();
     this.render();
   });
 
@@ -160,7 +161,7 @@ export function activateMSKAppListeners(html) {
     const encId = ev.currentTarget.dataset.encounterId;
     this.selected.encounterId = encId;
     this._applySelectionFallbacks();
-    if (game.user.isGM) await this._commitImmediate('select-encounter');
+    this._saveUiState();
     this.render();
   });
 
