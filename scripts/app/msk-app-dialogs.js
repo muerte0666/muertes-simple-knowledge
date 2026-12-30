@@ -116,13 +116,19 @@ export async function openJsonToolsDialog() {
   const exportTab = () => JSON.stringify(this.mskState?.tabs?.find(t => t.id === tab?.id) ?? tab ?? {}, null, 2);
   const exportAll = () => JSON.stringify(this.mskState ?? {}, null, 2);
   const makeImportId = (prefix = 'id') => `${prefix}_${crypto.randomUUID().split('-')[0]}`;
+  const isTab = (t) => {
+    const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+    return isObject(t) && Array.isArray(t.encounters)
+      && t.encounters.every(e => isObject(e) && (e.checks == null || (Array.isArray(e.checks) && e.checks.every(isObject))));
+  };
   const normalizeImportedTabs = (parsed) => {
     const tabs = Array.isArray(parsed?.tabs) ? parsed.tabs : [parsed];
+    if (!tabs.every(isTab)) return [];
     const migrated = ensureMigratedState({
       schemaVersion: this.mskState?.schemaVersion ?? 2,
-      tabs: tabs.filter(t => t && typeof t === 'object'),
+      tabs,
     });
-    return (migrated.tabs ?? []).filter(t => Array.isArray(t?.encounters));
+    return migrated.tabs ?? [];
   };
   const cloneTabsForAppend = (tabs, existingState) => {
     const existingIds = new Set();
@@ -333,7 +339,7 @@ export async function openJsonToolsDialog() {
         ? (parsed.tabs.find(t => t?.id === tab.id) ?? null)
         : parsed;
 
-      if (!incomingTab || typeof incomingTab !== 'object' || !Array.isArray(incomingTab.encounters)) {
+      if (!isTab(incomingTab)) {
         ui.notifications.error(`${MSK.ABBR}: JSON is not a tab export.`);
         return;
       }
@@ -399,7 +405,7 @@ export async function openJsonToolsDialog() {
     }
 
     if (action === 'imp-all') {
-      if (!Array.isArray(parsed?.tabs)) {
+      if (!Array.isArray(parsed?.tabs) || !parsed.tabs.every(isTab)) {
         ui.notifications.error(`${MSK.ABBR}: JSON is not a full export.`);
         return;
       }
@@ -415,6 +421,7 @@ export async function openJsonToolsDialog() {
       const migratedAll = ensureMigratedState(parsed);
       if (migratedAll.__didMigrate) delete migratedAll.__didMigrate;
       this.mskState = migratedAll;
+      this._applySelectionFallbacks();
       await this._save();
       ui.notifications.info(`${MSK.ABBR}: Imported all tabs.`);
       this.render({ force: true });

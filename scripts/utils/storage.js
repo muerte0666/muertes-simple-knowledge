@@ -67,7 +67,15 @@ export function ensureMigratedState(state) {
     did = true;
   }
 
+  // Imported files can lack ids, and nothing can be opened, changed or rolled without one.
+  const needsId = (entry, prefix) => {
+    if (entry.id) return;
+    entry.id = makeId(prefix);
+    did = true;
+  };
+
   for (const tab of s.tabs) {
+    needsId(tab, 'tab');
     // Optional longer display title (distinct from short tab key/name)
     if (typeof tab.title !== 'string') { tab.title = ''; did = true; }
     tab.tabSettings ??= {};
@@ -78,6 +86,7 @@ export function ensureMigratedState(state) {
     if (!Array.isArray(tab.encounters)) { tab.encounters = []; did = true; }
 
     for (const enc of tab.encounters) {
+      needsId(enc, 'enc');
       enc.encounterSettings ??= {};
       if (typeof enc.encounterSettings.showToPlayers !== 'boolean') { enc.encounterSettings.showToPlayers = false; did = true; }
       enc.encounterSettings.showDescriptionToPlayers ??= null;
@@ -105,6 +114,7 @@ export function ensureMigratedState(state) {
       if (!Array.isArray(enc.checks)) { enc.checks = []; did = true; }
 
       for (const chk of enc.checks) {
+        needsId(chk, 'chk');
         chk.checkSettings ??= {};
         if (typeof chk.checkSettings.showToPlayers !== 'boolean') { chk.checkSettings.showToPlayers = true; did = true; }
         chk.checkSettings.rollMode ??= null;

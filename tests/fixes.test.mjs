@@ -121,6 +121,18 @@ test('importing a copy of another tab does not give two tabs the same id', async
   await reset(...big()); const g = await open(), w = await tools(g); await w.run('imp-tab', world().tabs[1]); assert.deepEqual(world().tabs.map(t => [t.id, t.name, t.sort]), [['a', 'b', 100], ['b', 'b', 200]]);
   assert.match(g.$('.msk-right').textContent, /b1|Checks/); assert.equal(g.selected.encounterId, 'b1');
 });
+test('the window shows a tab after everything was replaced', async () => {
+  await reset(tab('t')); const g = await open(), w = await tools(g); await w.run('imp-all', { tabs: [tab('fresh')] }); assert.equal(g.selected.tabId, 'fresh'); assert.match(g.$('.msk-right').textContent, /Checks/);
+});
+test('a broken file is refused and changes nothing', async () => {
+  await reset(tab('t')); const g = await open(), w = await tools(g), before = JSON.stringify(world());
+  for (const [action, data] of [['imp-all', { tabs: [null] }], ['imp-all', { tabs: [{ name: 'x' }] }], ['imp-append', 'null'], ['imp-append', { tabs: [{ encounters: [null] }] }], ['imp-tab', 'null'], ['imp-tab', { encounters: [{ checks: [null] }] }]]) { warnings.length = 0; await w.run(action, data); assert.match(warnings[0] ?? '', /JSON/, action); }
+  assert.equal(JSON.stringify(world()), before);
+});
+test('imported tabs and entries without an id get one', async () => {
+  const strip = ({ id, ...rest }) => rest; await reset(tab('t')); const g = await open(), w = await tools(g); await w.run('imp-all', { tabs: [strip(tab('x', { encounters: [strip(entry('y', { checks: [strip(check('z'))] }))] })), strip(tab('x2'))] });
+  const [a, b] = world().tabs; assert.ok(a.id && b.id && a.id !== b.id && a.encounters[0].id && a.encounters[0].checks[0].id);
+});
 test('an import is saved also while the GM views as a player', async () => {
   await reset(tab('t')); const g = await open(), w = await tools(g); await g.click('toggle-gm-view-as-player'); await w.run('imp-append', tab('x', { name: 'One' })); assert.equal(world().tabs.length, 2);
 });
