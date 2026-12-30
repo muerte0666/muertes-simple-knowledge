@@ -1,0 +1,26 @@
+// Tests for the bugs we fixed. A few guard against breaking something with a fix; they pass on 14.1.12 too.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ID, actor, answerDialogs, as, call, check, dialogs, emitted, enriched, entry, failNextSave, gm, gm2, messages, nextDice, open, player, ready, receive, reset, roll, rollCalls, settings, settle, show, storage, listeners, tab, wait, warnings, world, writes } from './foundry.mjs';
+
+await ready();
+
+const lore = name => tab('t', { encounters: [entry('e', { checks: [check('c', { skill: { type: 'lore', name } })] })] });
+test('a DC that is not hidden is on the card for everybody', async () => {
+  await reset(tab('t')); settings.set('hideDCFromPlayers', false); const g = await open(); await g.click('send-to-chat');
+  assert.match((await as(player, () => show(messages[0]))).textContent, /\(DC 20\)/); assert.equal((await show(messages[0])).textContent.match(/DC/g).length, 1);
+});
+const big = () => [tab('a', { encounters: [entry('a1', { descriptionHtml: 'x'.repeat(50000) }), entry('a2')] }), tab('b', { sort: 200, encounters: [entry('b1')] })];
+test('the place stored by older versions is still used', async () => {
+  await reset(...big()); world().uiState = { lastTabId: 'b', lastEncounterIdByTab: { b: 'b1' }, tabsCollapsed: true }; const g = await open(); assert.deepEqual(g.selected, { tabId: 'b', encounterId: 'b1' });
+});
+test('changes in quick succession are all kept, also after a failed save', async () => {
+  await reset(...big()); const g = await open(), enc = () => g.mskState.tabs[0].encounters[0];
+  enc().title = 'first'; const a = g._commitImmediate('x'); enc().descriptionHtml = 'second'; const b = g._commitImmediate('x'); await Promise.all([a, b]);
+  assert.equal(world().tabs[0].encounters[0].title, 'first'); assert.equal(world().tabs[0].encounters[0].descriptionHtml, 'second');
+  failNextSave(); enc().title = 'third'; await g._commitImmediate('x').catch(() => {}); enc().descriptionHtml = 'fourth'; await g._commitImmediate('x'); assert.equal(world().tabs[0].encounters[0].title, 'third');
+});
+const tools = async app => { await app.click('json-tools'); const root = dialogs.at(-1).element; return { root, async run(action, data) { if (data !== undefined) root.querySelector('textarea[name="json"]').value = typeof data === 'string' ? data : JSON.stringify(data); const e = await root.querySelector(`button[data-action="${action}"]`).fire('click'); await settle(); return e; }, text: () => root.querySelector('textarea[name="json"]').value }; };
+test('an import is saved also while the GM views as a player', async () => {
+  await reset(tab('t')); const g = await open(), w = await tools(g); await g.click('toggle-gm-view-as-player'); await w.run('imp-append', tab('x', { name: 'One' })); assert.equal(world().tabs.length, 2);
+});
